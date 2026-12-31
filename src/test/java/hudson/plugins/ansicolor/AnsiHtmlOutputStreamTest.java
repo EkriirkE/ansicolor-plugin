@@ -603,6 +603,11 @@ class AnsiHtmlOutputStreamTest {
     }
 
     @Test
+    void testHyperlinking() throws IOException {
+        assertThatAnnotateIs("\033]8;;http://foo/\033\\I am a link\033]8;;\033\\, but not.", "<a href=\"http://foo/\">I am a link</a>, but not.");
+    }
+
+    @Test
     void testFontDefault() throws IOException {
         assertThatAnnotateIs("(\033[10m)", "()");
     }

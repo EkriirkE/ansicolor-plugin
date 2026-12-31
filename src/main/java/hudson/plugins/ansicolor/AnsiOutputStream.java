@@ -52,6 +52,7 @@ public class AnsiOutputStream extends FilterOutputStream {
     private byte[] buffer = new byte[MAX_ESCAPE_SEQUENCE_LENGTH];
     private int pos = 0;
     private int startOfValue;
+    private int hyperlinks = 0;
     private final ArrayList<Object> options = new ArrayList<Object>();
 
     private static final int LOOKING_FOR_FIRST_ESC_CHAR = 0;
@@ -414,6 +415,9 @@ public class AnsiOutputStream extends FilterOutputStream {
                 case 2:
                     processChangeWindowTitle(label);
                     return true;
+                case 8:
+                    processHyperlink(label);
+                    return true;
 
                 default:
                     // not exactly unknown, but not supported through dedicated process methods:
@@ -557,6 +561,22 @@ public class AnsiOutputStream extends FilterOutputStream {
     }
 
     protected void processChangeWindowTitle(String label) {
+    }
+
+    protected void processHyperlink(String label) throws IOException {
+        int linkStart = label.indexOf(";");
+        if (linkStart < 0) return;
+        // Reserved for future use: String linkParams = label.substring(0, linkStart).split(":");
+        String href = label.substring(linkStart + 1).replace("\"", "%22"); // Assume a valid encoded URI is passed, but ensure no HTML escaping happens.
+        if (href.isEmpty()) {
+            if (hyperlinks > 0) {
+                out.write("</a>".getBytes());
+                hyperlinks--;
+            }
+        } else {
+            out.write(("<a href=\"" + href + "\">").getBytes());
+            hyperlinks++;
+        }
     }
 
     protected void processUnknownOperatingSystemCommand(int command, String param) {
